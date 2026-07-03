@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Deadline Tracker</title>
+<style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; background: #f4f4f4; }
+    h1 { color: #2c3e50; }
+    form { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    input, select, textarea { display: block; width: 100%; margin-bottom: 10px; padding: 8px; box-sizing: border-box; }
+    button { padding: 10px 16px; background: #2c3e50; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #1a252f; }
+    .card { background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; border-left: 5px solid #2c3e50; }
+    .card.HIGH { border-left-color: #e74c3c; }
+    .card.MEDIUM { border-left-color: #f39c12; }
+    .card.LOW { border-left-color: #27ae60; }
+    .card small { color: #777; }
+    .actions button { margin-right: 5px; font-size: 12px; padding: 5px 10px; }
+    .filters { margin-bottom: 15px; }
+</style>
+</head>
+<body>
+
+<h1>📚 Deadline Tracker</h1>
+
+<form id="assignmentForm">
+    <input type="text" id="title" placeholder="Assignment title" required>
+    <input type="text" id="subject" placeholder="Subject">
+    <input type="date" id="dueDate" required>
+    <select id="priority">
+        <option value="LOW">Low Priority</option>
+        <option value="MEDIUM" selected>Medium Priority</option>
+        <option value="HIGH">High Priority</option>
+    </select>
+    <textarea id="notes" placeholder="Notes (optional)"></textarea>
+    <button type="submit">Add Assignment</button>
+</form>
+
+<div class="filters">
+    <button onclick="loadAll()">All</button>
+    <button onclick="loadDueThisWeek()">Due This Week</button>
+    <button onclick="loadByStatus('PENDING')">Pending</button>
+    <button onclick="loadByStatus('DONE')">Done</button>
+</div>
+
+<div id="list"></div>
+
+<script>
+const API = '/api/assignments';
+
+document.getElementById('assignmentForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const assignment = {
+        title: document.getElementById('title').value,
+        subject: document.getElementById('subject').value,
+        dueDate: document.getElementById('dueDate').value,
+        priority: document.getElementById('priority').value,
+        status: 'PENDING',
+        notes: document.getElementById('notes').value
+    };
+
+    try {
+        const res = await fetch(API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(assignment)
+        });
+        if (!res.ok) throw new Error('Failed to add assignment');
+        document.getElementById('assignmentForm').reset();
+        loadAll();
+    } catch (err) {
+        alert('Error: ' + err.message);
+    }
+});
+
+async function loadAll() {
+    const res = await fetch(API);
+    render(await res.json());
+}
+
+async function loadDueThisWeek() {
+    const res = await fetch(API + '/due-this-week');
+    render(await res.json());
+}
+
+async function loadByStatus(status) {
+    const res = await fetch(API + '?status=' + status);
+    render(await res.json());
+}
+
+async function markDone(id, assignment) {
+    assignment.status = 'DONE';
+    await fetch(API + '/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(assignment)
+    });
+    loadAll();
+}
+
+async function deleteAssignment(id) {
+    if (!confirm('Delete this assignment?')) return;
+    await fetch(API + '/' + id, { method: 'DELETE' });
+    loadAll();
+}
+
+function render(assignments) {
+    const list = document.getElementById('list');
+    if (assignments.length === 0) {
+        list.innerHTML = '<p>No assignments found.</p>';
+        return;
+    }
+    list.innerHTML = assignments.map(a => `
+        <div class="card ${a.priority}">
+            <strong>${a.title}</strong> ${a.subject ? '(' + a.subject + ')' : ''}<br>
+            <small>Due: ${a.dueDate} | Priority: ${a.priority} | Status: ${a.status}</small>
+            ${a.notes ? '<p>' + a.notes + '</p>' : ''}
+            <div class="actions">
+                ${a.status !== 'DONE' ? `<button onclick='markDone(${a.id}, ${JSON.stringify(a)})'>Mark Done</button>` : ''}
+                <button onclick="deleteAssignment(${a.id})">Delete</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+loadAll();
+</script>
+
+</body>
+</html>
