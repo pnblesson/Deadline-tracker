@@ -26,6 +26,9 @@ A Spring Boot + MySQL REST API with a simple HTML/JS frontend to track assignmen
 6. Open your browser at: http://localhost:8080
 
 The database `deadline_tracker` and its tables are created automatically on first run.
+<img width="947" height="412" alt="Screenshot 2026-07-03 201513" src="https://github.com/user-attachments/assets/6d97c4cd-f710-414a-b462-62bade090b7a" />
+<img width="629" height="139" alt="Screenshot 2026-07-03 201629" src="https://github.com/user-attachments/assets/247d93c4-5225-45bb-9fb3-78eabd6fd047" />
+
 
 ## API Endpoints
 
